@@ -5,7 +5,7 @@ PLUGIN_SRC = plugin/libchiaki_ucr.mm
 PLUGIN_OUT = plugin/libchiaki_ucr.dylib
 SHARED_HDR = plugin/chiaki_ucr_shared.h
 
-APP_SRC = app/ChiakiUCRApp.swift
+APP_SRC = app/ChiakiUCRApp.swift app/KeymapConfig.swift
 APP_OUT = Chiaki-UCR.app/Contents/MacOS/Chiaki-UCR
 
 all: $(PLUGIN_OUT) $(APP_OUT)
@@ -29,7 +29,13 @@ $(APP_OUT): $(APP_SRC) $(SHARED_HDR) $(PLUGIN_OUT) app/Info.plist
 	xattr -cr Chiaki-UCR.app
 	codesign --force --deep --sign - Chiaki-UCR.app
 
-release: all
+.PHONY: all clean release test-keymap
+test-keymap:
+	@set -e; tmp=$$(mktemp -d); trap 'rm -rf "$$tmp"' EXIT; \
+		$(SWIFTC) -parse-as-library app/KeymapConfig.swift tests/KeymapConfigTests.swift -o "$$tmp/keymap-tests"; \
+		"$$tmp/keymap-tests"
+
+release: test-keymap all
 	rm -f Chiaki-UCR-macOS-arm64.zip
 	ditto -c -k --sequesterRsrc --keepParent Chiaki-UCR.app Chiaki-UCR-macOS-arm64.zip
 	@echo "Release bundle created: Chiaki-UCR-macOS-arm64.zip"

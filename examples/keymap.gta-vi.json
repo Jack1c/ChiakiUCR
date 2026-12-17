@@ -1,0 +1,19 @@
+{
+  "version": 1,
+  "bindings": {
+    "circle": "C",
+    "cross": "Space",
+    "l1": "Tab",
+    "l2": "None",
+    "l3": "LeftShift",
+    "options": "P",
+    "ps": "F10",
+    "r1": "Q",
+    "r2": "None",
+    "r3": "V",
+    "square": "F",
+    "squareAlt": "R",
+    "touchpad": "M",
+    "triangle": "E"
+  }
+}

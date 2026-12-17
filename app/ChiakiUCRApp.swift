@@ -13,7 +13,6 @@ struct KeyMapEntry: Identifiable, Hashable {
 let kAvailableKeys: [KeyMapEntry] = [
     KeyMapEntry(code: 0xFFFF, name: "未绑定"),
     KeyMapEntry(code: UInt16(kVK_ANSI_W), name: "W"),
-    KeyMapEntry(code: UInt16(kVK_ANSI_A), name: "A"),
     KeyMapEntry(code: UInt16(kVK_ANSI_S), name: "S"),
     KeyMapEntry(code: UInt16(kVK_ANSI_D), name: "D"),
     KeyMapEntry(code: UInt16(kVK_Space), name: "空格"),
@@ -79,13 +78,13 @@ final class UpdateChecker: ObservableObject {
     private var currentTask: URLSessionDataTask?
 
     var currentVersionString: String {
-        let v = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.2.0"
-        let b = Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? "5"
+        let v = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.2.1"
+        let b = Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? "6"
         return "v\(v) (构建 \(b))"
     }
 
     var currentShortVersion: String {
-        return Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.2.0"
+        return Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.2.1"
     }
 
     func check() {
@@ -212,26 +211,127 @@ final class UCRViewModel: ObservableObject {
     @Published var wheelSens: Double = 0.8 { didSet { syncToShm() } }
 
     // Key Bindings
-    @Published var btnCrossKey: UInt16 = UInt16(kVK_Space) { didSet { syncToShm() } }
-    @Published var btnCircleKey: UInt16 = UInt16(kVK_ANSI_C) { didSet { syncToShm() } }
-    @Published var btnSquareKey: UInt16 = UInt16(kVK_ANSI_R) { didSet { syncToShm() } }
-    @Published var btnSquareAltKey: UInt16 = UInt16(kVK_ANSI_F) { didSet { syncToShm() } }
-    @Published var btnTriangleKey: UInt16 = UInt16(kVK_ANSI_E) { didSet { syncToShm() } }
-    @Published var btnL1Key: UInt16 = UInt16(kVK_ANSI_Q) { didSet { syncToShm() } }
-    @Published var btnR1Key: UInt16 = UInt16(kVK_ANSI_G) { didSet { syncToShm() } }
-    @Published var btnL3Key: UInt16 = UInt16(kVK_Shift) { didSet { syncToShm() } }
-    @Published var btnR3Key: UInt16 = UInt16(kVK_ANSI_V) { didSet { syncToShm() } }
-    @Published var btnTouchpadKey: UInt16 = UInt16(kVK_Tab) { didSet { syncToShm() } }
-    @Published var btnOptionsKey: UInt16 = UInt16(kVK_ANSI_M) { didSet { syncToShm() } }
-    @Published var btnPSKey: UInt16 = UInt16(kVK_F10) { didSet { syncToShm() } }
-    @Published var btnL2Key: UInt16 = 0xFFFF { didSet { syncToShm() } }
-    @Published var btnR2Key: UInt16 = 0xFFFF { didSet { syncToShm() } }
+    @Published var btnCrossKey: UInt16 = UInt16(kVK_Space) { didSet { keyBindingChanged() } }
+    @Published var btnCircleKey: UInt16 = UInt16(kVK_ANSI_C) { didSet { keyBindingChanged() } }
+    @Published var btnSquareKey: UInt16 = UInt16(kVK_ANSI_R) { didSet { keyBindingChanged() } }
+    @Published var btnSquareAltKey: UInt16 = UInt16(kVK_ANSI_F) { didSet { keyBindingChanged() } }
+    @Published var btnTriangleKey: UInt16 = UInt16(kVK_ANSI_E) { didSet { keyBindingChanged() } }
+    @Published var btnL1Key: UInt16 = UInt16(kVK_ANSI_Q) { didSet { keyBindingChanged() } }
+    @Published var btnR1Key: UInt16 = UInt16(kVK_ANSI_G) { didSet { keyBindingChanged() } }
+    @Published var btnL3Key: UInt16 = UInt16(kVK_Shift) { didSet { keyBindingChanged() } }
+    @Published var btnR3Key: UInt16 = UInt16(kVK_ANSI_V) { didSet { keyBindingChanged() } }
+    @Published var btnTouchpadKey: UInt16 = UInt16(kVK_Tab) { didSet { keyBindingChanged() } }
+    @Published var btnOptionsKey: UInt16 = UInt16(kVK_ANSI_M) { didSet { keyBindingChanged() } }
+    @Published var btnPSKey: UInt16 = UInt16(kVK_F10) { didSet { keyBindingChanged() } }
+    @Published var btnL2Key: UInt16 = 0xFFFF { didSet { keyBindingChanged() } }
+    @Published var btnR2Key: UInt16 = 0xFFFF { didSet { keyBindingChanged() } }
 
     private var isLoadingFromShm: Bool = false
+    private var isApplyingKeymap = false
+    private var keymapReady = false
+    private var canWriteKeymap = false
+    @Published private(set) var keymapStatus = ""
+
+    private static let keymapBindings: [String: ReferenceWritableKeyPath<UCRViewModel, UInt16>] = [
+        "cross": \UCRViewModel.btnCrossKey,
+        "circle": \UCRViewModel.btnCircleKey,
+        "square": \UCRViewModel.btnSquareKey,
+        "squareAlt": \UCRViewModel.btnSquareAltKey,
+        "triangle": \UCRViewModel.btnTriangleKey,
+        "l1": \UCRViewModel.btnL1Key,
+        "r1": \UCRViewModel.btnR1Key,
+        "l2": \UCRViewModel.btnL2Key,
+        "r2": \UCRViewModel.btnR2Key,
+        "l3": \UCRViewModel.btnL3Key,
+        "r3": \UCRViewModel.btnR3Key,
+        "touchpad": \UCRViewModel.btnTouchpadKey,
+        "options": \UCRViewModel.btnOptionsKey,
+        "ps": \UCRViewModel.btnPSKey,
+    ]
+
+    private static let keymapNamesByCode: [UInt16: String] = Dictionary(uniqueKeysWithValues:
+        kAvailableKeys.map { entry in
+            let specialNames: [String: String] = [
+                "未绑定": "None", "空格": "Space", "左 Shift": "LeftShift",
+                "左 Ctrl": "LeftCtrl", "Option / Alt": "Option", "Caps Lock": "CapsLock",
+                "退格键": "Backspace", "上方向键": "Up", "下方向键": "Down",
+                "左方向键": "Left", "右方向键": "Right"
+            ]
+            return (entry.code, specialNames[entry.name] ?? entry.name)
+        }
+    )
+    private static let keymapCodesByName = Dictionary(uniqueKeysWithValues:
+        keymapNamesByCode.map { ($0.value.uppercased(), $0.key) }
+    )
+
+    private var keymapURL: URL {
+        FileManager.default.homeDirectoryForCurrentUser
+            .appendingPathComponent("Library/Application Support/Chiaki-UCR", isDirectory: true)
+            .appendingPathComponent("keymap.json", isDirectory: false)
+    }
+
+    private func keyBindingChanged() {
+        guard !isApplyingKeymap else { return }
+        syncToShm()
+        guard keymapReady && canWriteKeymap else { return }
+        activeProfile = "自定义键位"
+        saveKeymap()
+    }
+
+    private func saveKeymap() {
+        let bindings = Self.keymapBindings.compactMapValues { path in
+            Self.keymapNamesByCode[self[keyPath: path]]
+        }
+        do {
+            let config = KeymapConfig(version: 1, bindings: bindings)
+            try config.write(to: keymapURL)
+            keymapStatus = "键位已自动保存"
+        } catch {
+            keymapStatus = "保存失败：\(error.localizedDescription)"
+        }
+    }
+
+    func reloadKeymap() {
+        do {
+            let config = try KeymapConfig.read(from: keymapURL)
+            let resolved = try config.resolve(
+                expected: Set(Self.keymapBindings.keys),
+                keyCodes: Self.keymapCodesByName
+            )
+            isApplyingKeymap = true
+            for (name, code) in resolved {
+                if let path = Self.keymapBindings[name] {
+                    self[keyPath: path] = code
+                }
+            }
+            isApplyingKeymap = false
+            syncToShm()
+            canWriteKeymap = true
+            activeProfile = "自定义键位"
+            keymapStatus = "已读取自定义键位"
+        } catch let error as CocoaError where error.code == .fileReadNoSuchFile {
+            canWriteKeymap = true
+            keymapStatus = "修改键位后会自动创建配置文件"
+        } catch {
+            canWriteKeymap = false
+            keymapStatus = "配置未加载（原文件未修改）：\(error.localizedDescription)"
+        }
+    }
+
+    func revealKeymap() {
+        if canWriteKeymap && !FileManager.default.fileExists(atPath: keymapURL.path) {
+            saveKeymap()
+        }
+        if FileManager.default.fileExists(atPath: keymapURL.path) {
+            NSWorkspace.shared.activateFileViewerSelecting([keymapURL])
+        }
+    }
 
     init() {
         openSharedMemory()
         loadFromShm()
+        reloadKeymap()
+        keymapReady = true
         syncToShm()
         timer = Timer.scheduledTimer(withTimeInterval: 1.0 / 30.0, repeats: true) { [weak self] _ in
             self?.pollTelemetry()
@@ -277,7 +377,7 @@ final class UCRViewModel: ObservableObject {
     }
 
     func syncToShm() {
-        guard !isLoadingFromShm, let s = shmPtr else { return }
+        guard !isLoadingFromShm, !isApplyingKeymap, let s = shmPtr else { return }
         s.pointee.sens_x = Float(sensX)
         s.pointee.sens_y = Float(sensY)
         s.pointee.ads_multiplier = Float(adsMultiplier)
@@ -435,6 +535,12 @@ final class UCRViewModel: ObservableObject {
     // MARK: - Game Presets
 
     func applyPresetArcRaiders() {
+        isApplyingKeymap = true
+        defer {
+            isApplyingKeymap = false
+            syncToShm()
+            if keymapReady && canWriteKeymap { keymapStatus = "预设已切换，自定义配置未改动" }
+        }
         activeProfile = "Arc Raiders（第三人称射击）"
         sensX = 19.5
         sensY = 18.0
@@ -463,10 +569,15 @@ final class UCRViewModel: ObservableObject {
         if let s = shmPtr {
             s.pointee.vehicle_mod_active = 0
         }
-        syncToShm()
     }
 
     func applyPresetGTAOnFoot() {
+        isApplyingKeymap = true
+        defer {
+            isApplyingKeymap = false
+            syncToShm()
+            if keymapReady && canWriteKeymap { keymapStatus = "预设已切换，自定义配置未改动" }
+        }
         activeProfile = "GTA VI（步行混合模式）"
         sensX = 20.0
         sensY = 18.5
@@ -506,7 +617,6 @@ final class UCRViewModel: ObservableObject {
         if let s = shmPtr {
             s.pointee.vehicle_mod_active = 0
         }
-        syncToShm()
     }
 
     func applyPresetGTADriving() {
@@ -1063,6 +1173,14 @@ struct ContentView: View {
                 VStack(alignment: .leading, spacing: 10) {
                     Text("键盘和鼠标 → DualSense 按键映射")
                         .font(.system(size: 13, weight: .bold))
+
+                    HStack {
+                        Button("打开配置位置") { vm.revealKeymap() }
+                        Button("重新读取自定义键位") { vm.reloadKeymap() }
+                    }
+                    Text(vm.keymapStatus)
+                        .font(.system(size: 11))
+                        .foregroundColor(.secondary)
 
                     ScrollView {
                         VStack(spacing: 7) {
