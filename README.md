@@ -1,3 +1,14 @@
+## 简体中文版
+
+- 支持 Apple 芯片 Mac（如 M1、M2），要求 macOS 13 或更高版本。应用安装包不包含 chiaki-ng，请先把它安装到 `/Applications/chiaki-ng.app`。
+- [Releases](../../releases)：下载 `Chiaki-UCR-macOS-arm64.zip`，解压得到 `Chiaki-UCR.app`。下载后可用同一目录的 `.sha256` 文件校验。
+- [Actions](../../actions/workflows/build-macos.yml)：没有正式版本时，可在成功的构建页面底部 **Artifacts** 下载。解开外层归档后，再解开其中的应用 ZIP。
+- 构建采用临时签名，未经 Apple 公证。只从你信任的仓库下载；macOS 可能会提示确认。
+- 推送到 `main`、针对 `main` 的 PR 或手动运行会生成下载包。推送 `v*` 标签会把同一份已验证的 ZIP 和校验文件发布到 Releases。发布新版本时请同时更新 `app/Info.plist` 中的版本号。
+- 本版只改界面文案和打包流程，不调整键位、灵敏度默认值或插件行为。保留原作者及 MIT 许可。
+
+---
+
 <p align="center">
   <img src="assets/logo.png" alt="Chiaki-UCR Logo" width="180" style="border-radius: 50%;">
 </p>

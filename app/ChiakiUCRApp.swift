@@ -11,20 +11,20 @@ struct KeyMapEntry: Identifiable, Hashable {
 }
 
 let kAvailableKeys: [KeyMapEntry] = [
-    KeyMapEntry(code: 0xFFFF, name: "Ninguna"),
+    KeyMapEntry(code: 0xFFFF, name: "未绑定"),
     KeyMapEntry(code: UInt16(kVK_ANSI_W), name: "W"),
     KeyMapEntry(code: UInt16(kVK_ANSI_A), name: "A"),
     KeyMapEntry(code: UInt16(kVK_ANSI_S), name: "S"),
     KeyMapEntry(code: UInt16(kVK_ANSI_D), name: "D"),
-    KeyMapEntry(code: UInt16(kVK_Space), name: "Espacio"),
-    KeyMapEntry(code: UInt16(kVK_Shift), name: "Shift Izq"),
-    KeyMapEntry(code: UInt16(kVK_Control), name: "Ctrl Izq"),
+    KeyMapEntry(code: UInt16(kVK_Space), name: "空格"),
+    KeyMapEntry(code: UInt16(kVK_Shift), name: "左 Shift"),
+    KeyMapEntry(code: UInt16(kVK_Control), name: "左 Ctrl"),
     KeyMapEntry(code: UInt16(kVK_Option), name: "Option / Alt"),
     KeyMapEntry(code: UInt16(kVK_Tab), name: "Tab"),
     KeyMapEntry(code: UInt16(kVK_CapsLock), name: "Caps Lock"),
     KeyMapEntry(code: UInt16(kVK_Return), name: "Enter"),
-    KeyMapEntry(code: UInt16(kVK_Delete), name: "Backspace"),
-    KeyMapEntry(code: UInt16(kVK_Escape), name: "Escape"),
+    KeyMapEntry(code: UInt16(kVK_Delete), name: "退格键"),
+    KeyMapEntry(code: UInt16(kVK_Escape), name: "Esc"),
     KeyMapEntry(code: UInt16(kVK_ANSI_Q), name: "Q"),
     KeyMapEntry(code: UInt16(kVK_ANSI_E), name: "E"),
     KeyMapEntry(code: UInt16(kVK_ANSI_R), name: "R"),
@@ -45,10 +45,10 @@ let kAvailableKeys: [KeyMapEntry] = [
     KeyMapEntry(code: UInt16(kVK_ANSI_3), name: "3"),
     KeyMapEntry(code: UInt16(kVK_ANSI_4), name: "4"),
     KeyMapEntry(code: UInt16(kVK_ANSI_5), name: "5"),
-    KeyMapEntry(code: UInt16(kVK_UpArrow), name: "Flecha Arriba"),
-    KeyMapEntry(code: UInt16(kVK_DownArrow), name: "Flecha Abajo"),
-    KeyMapEntry(code: UInt16(kVK_LeftArrow), name: "Flecha Izq"),
-    KeyMapEntry(code: UInt16(kVK_RightArrow), name: "Flecha Der"),
+    KeyMapEntry(code: UInt16(kVK_UpArrow), name: "上方向键"),
+    KeyMapEntry(code: UInt16(kVK_DownArrow), name: "下方向键"),
+    KeyMapEntry(code: UInt16(kVK_LeftArrow), name: "左方向键"),
+    KeyMapEntry(code: UInt16(kVK_RightArrow), name: "右方向键"),
     KeyMapEntry(code: UInt16(kVK_F1), name: "F1"),
     KeyMapEntry(code: UInt16(kVK_F2), name: "F2"),
     KeyMapEntry(code: UInt16(kVK_F5), name: "F5"),
@@ -59,7 +59,7 @@ let kAvailableKeys: [KeyMapEntry] = [
 ]
 
 func keyName(for code: UInt16) -> String {
-    return kAvailableKeys.first(where: { $0.code == code })?.name ?? "Key(\(code))"
+    return kAvailableKeys.first(where: { $0.code == code })?.name ?? "键码（\(code)）"
 }
 
 // MARK: - Update Checker
@@ -81,7 +81,7 @@ final class UpdateChecker: ObservableObject {
     var currentVersionString: String {
         let v = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.2.0"
         let b = Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? "5"
-        return "v\(v) (Build \(b))"
+        return "v\(v) (构建 \(b))"
     }
 
     var currentShortVersion: String {
@@ -92,8 +92,8 @@ final class UpdateChecker: ObservableObject {
         currentTask?.cancel()
         status = .checking
 
-        guard let url = URL(string: "https://api.github.com/repos/ChrystianLozano/ChiakiUCR/releases/latest") else {
-            status = .error(message: "URL de actualización no válida.")
+        guard let url = URL(string: "https://api.github.com/repos/Jack1c/ChiakiUCR/releases/latest") else {
+            status = .error(message: "更新地址无效。")
             return
         }
 
@@ -112,17 +112,17 @@ final class UpdateChecker: ObservableObject {
                 }
 
                 if let error = error {
-                    self.status = .error(message: "Error de conexión: \(error.localizedDescription)")
+                    self.status = .error(message: "连接失败：\(error.localizedDescription)")
                     return
                 }
 
                 guard let httpResponse = response as? HTTPURLResponse else {
-                    self.status = .error(message: "Respuesta del servidor no válida.")
+                    self.status = .error(message: "服务器响应无效。")
                     return
                 }
 
                 if httpResponse.statusCode == 403 || httpResponse.statusCode == 429 {
-                    self.status = .error(message: "Límite temporal de consultas en GitHub alcanzado.")
+                    self.status = .error(message: "GitHub 查询次数已达上限，请稍后再试。")
                     return
                 }
 
@@ -130,12 +130,12 @@ final class UpdateChecker: ObservableObject {
                       let data = data,
                       let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
                       let tagName = json["tag_name"] as? String else {
-                    self.status = .error(message: "No se encontró información de versiones en GitHub.")
+                    self.status = .error(message: "未找到已发布的版本。")
                     return
                 }
 
-                let htmlUrlStr = json["html_url"] as? String ?? "https://github.com/ChrystianLozano/ChiakiUCR/releases/latest"
-                let targetUrl = URL(string: htmlUrlStr) ?? URL(string: "https://github.com/ChrystianLozano/ChiakiUCR/releases")!
+                let htmlUrlStr = json["html_url"] as? String ?? "https://github.com/Jack1c/ChiakiUCR/releases/latest"
+                let targetUrl = URL(string: htmlUrlStr) ?? URL(string: "https://github.com/Jack1c/ChiakiUCR/releases")!
                 let body = json["body"] as? String ?? ""
 
                 if Self.isRemoteVersion(tagName, newerThan: self.currentShortVersion) {
@@ -435,7 +435,7 @@ final class UCRViewModel: ObservableObject {
     // MARK: - Game Presets
 
     func applyPresetArcRaiders() {
-        activeProfile = "Arc Raiders (Shooter 3ra Persona)"
+        activeProfile = "Arc Raiders（第三人称射击）"
         sensX = 19.5
         sensY = 18.0
         adsMultiplier = 0.62
@@ -467,7 +467,7 @@ final class UCRViewModel: ObservableObject {
     }
 
     func applyPresetGTAOnFoot() {
-        activeProfile = "GTA VI (A Pie + Híbrido)"
+        activeProfile = "GTA VI（步行混合模式）"
         sensX = 20.0
         sensY = 18.5
         adsMultiplier = 0.65
@@ -511,7 +511,7 @@ final class UCRViewModel: ObservableObject {
 
     func applyPresetGTADriving() {
         applyPresetGTAOnFoot()
-        activeProfile = "GTA VI (Modo Conducción)"
+        activeProfile = "GTA VI（驾驶模式）"
         if let s = shmPtr {
             s.pointee.vehicle_mod_active = 1
         }
@@ -565,7 +565,7 @@ final class UCRViewModel: ObservableObject {
     }
 
     func openGitHub() {
-        if let url = URL(string: "https://github.com/ChrystianLozano/ChiakiUCR") {
+        if let url = URL(string: "https://github.com/Jack1c/ChiakiUCR") {
             NSWorkspace.shared.open(url)
         }
     }
@@ -677,7 +677,7 @@ struct AboutView: View {
                             .cornerRadius(4)
                     }
 
-                    Text("Mapeador nativo de Ratón y Teclado a DualSense Virtual de PS5 para chiaki-ng en Apple Silicon.")
+                    Text("在 Apple 芯片 Mac 上使用键盘和鼠标，通过虚拟 DualSense 手柄控制 chiaki-ng 串流。")
                         .font(.system(size: 11.5))
                         .foregroundColor(.secondary)
                         .fixedSize(horizontal: false, vertical: true)
@@ -689,12 +689,12 @@ struct AboutView: View {
             // Update Status Card
             VStack(alignment: .leading, spacing: 8) {
                 HStack {
-                    Text("Estado de Actualizaciones")
+                    Text("版本更新")
                         .font(.system(size: 12, weight: .bold))
                     Spacer()
                     if vm.updateChecker.status != .checking {
                         Button(action: { vm.updateChecker.check() }) {
-                            Label("Comprobar ahora", systemImage: "arrow.clockwise")
+                            Label("立即检查", systemImage: "arrow.clockwise")
                                 .font(.system(size: 11))
                         }
                         .buttonStyle(.borderless)
@@ -710,13 +710,13 @@ struct AboutView: View {
 
             // Developer Card
             VStack(alignment: .leading, spacing: 8) {
-                Text("Desarrollador y Contacto")
+                Text("开发者与联系信息")
                     .font(.system(size: 12, weight: .bold))
 
                 HStack(spacing: 8) {
                     Image(systemName: "person.crop.circle.fill")
                         .foregroundColor(.secondary)
-                    Text("Desarrollado por:")
+                    Text("原作者：")
                         .font(.system(size: 11.5))
                         .foregroundColor(.secondary)
                     Text("Chrystian Lozano")
@@ -732,7 +732,7 @@ struct AboutView: View {
                 HStack(spacing: 8) {
                     Image(systemName: "envelope.fill")
                         .foregroundColor(.secondary)
-                    Text("Correo:")
+                    Text("邮箱：")
                         .font(.system(size: 11.5))
                         .foregroundColor(.secondary)
 
@@ -749,7 +749,7 @@ struct AboutView: View {
                     Button(action: {
                         vm.copyEmail()
                     }) {
-                        Label(vm.emailCopied ? "¡Copiado!" : "Copiar",
+                        Label(vm.emailCopied ? "已复制" : "复制",
                               systemImage: vm.emailCopied ? "checkmark" : "doc.on.doc")
                             .font(.system(size: 11))
                     }
@@ -766,11 +766,11 @@ struct AboutView: View {
                 HStack(spacing: 6) {
                     Image(systemName: "cup.and.saucer.fill")
                         .foregroundColor(.orange)
-                    Text("Apoya el Proyecto")
+                    Text("支持原项目")
                         .font(.system(size: 12, weight: .bold))
                 }
 
-                Text("Chiaki-UCR es gratuito y de código abierto. Si te ha sido útil para jugar Arc Raiders, GTA o cualquier otro juego en tu Mac, una donación ayuda a mantener el desarrollo y nuevas funciones:")
+                Text("Chiaki-UCR 免费开源。如果它改善了你在 Mac 上的串流体验，可以捐赠支持原作者继续开发。")
                     .font(.system(size: 11))
                     .foregroundColor(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
@@ -781,7 +781,7 @@ struct AboutView: View {
                         HStack(spacing: 6) {
                             Image(systemName: "heart.fill")
                                 .foregroundColor(.pink)
-                            Text("Donar con PayPal")
+                            Text("通过 PayPal 捐赠")
                                 .font(.system(size: 12, weight: .bold))
                         }
                         .padding(.horizontal, 14)
@@ -798,11 +798,11 @@ struct AboutView: View {
 
             // Footer
             HStack {
-                Text("Licencia MIT • Chiaki-ng no está afiliado con Sony.")
+                Text("MIT 许可证 · chiaki-ng 与索尼无隶属关系。")
                     .font(.system(size: 10))
                     .foregroundColor(.secondary)
                 Spacer()
-                Button("Cerrar") {
+                Button("关闭") {
                     vm.isShowingAbout = false
                 }
                 .keyboardShortcut(.cancelAction)
@@ -821,7 +821,7 @@ struct AboutView: View {
     private var updateStatusCard: some View {
         switch vm.updateChecker.status {
         case .idle:
-            Text("No se ha comprobado aún.")
+            Text("尚未检查更新。")
                 .font(.system(size: 11))
                 .foregroundColor(.secondary)
 
@@ -829,7 +829,7 @@ struct AboutView: View {
             HStack(spacing: 8) {
                 ProgressView()
                     .controlSize(.small)
-                Text("Buscando actualizaciones en GitHub...")
+                Text("正在 GitHub 上检查更新…")
                     .font(.system(size: 11.5))
                     .foregroundColor(.secondary)
             }
@@ -839,9 +839,9 @@ struct AboutView: View {
                 Image(systemName: "checkmark.circle.fill")
                     .foregroundColor(.green)
                 VStack(alignment: .leading, spacing: 2) {
-                    Text("¡Tienes la versión más reciente!")
+                    Text("当前已是最新版本。")
                         .font(.system(size: 11.5, weight: .semibold))
-                    Text("Versión instalada: \(version) al día con el repositorio.")
+                    Text("已安装版本：\(version)")
                         .font(.system(size: 10.5))
                         .foregroundColor(.secondary)
                 }
@@ -853,16 +853,16 @@ struct AboutView: View {
                     .foregroundColor(.blue)
                     .font(.system(size: 18))
                 VStack(alignment: .leading, spacing: 2) {
-                    Text("¡Nueva versión disponible: \(version)!")
+                    Text("发现新版本：\(version)")
                         .font(.system(size: 12, weight: .bold))
                         .foregroundColor(.primary)
-                    Text("Hay una nueva versión de Chiaki-UCR lista para descargar.")
+                    Text("新版 Chiaki-UCR 已可下载。")
                         .font(.system(size: 10.5))
                         .foregroundColor(.secondary)
                 }
                 Spacer()
                 Button(action: { NSWorkspace.shared.open(url) }) {
-                    Label("Descargar", systemImage: "arrow.down.to.line")
+                    Label("下载", systemImage: "arrow.down.to.line")
                         .font(.system(size: 11, weight: .semibold))
                 }
                 .buttonStyle(.borderedProminent)
@@ -880,7 +880,7 @@ struct AboutView: View {
                 }
                 Spacer()
                 Button(action: { vm.openGitHub() }) {
-                    Text("Ver GitHub")
+                    Text("查看 GitHub")
                         .font(.system(size: 11))
                 }
                 .buttonStyle(.borderless)
@@ -914,11 +914,11 @@ struct ContentView: View {
                             .fill(vm.isChiakiConnected ? Color.green : Color.orange)
                             .frame(width: 10, height: 10)
                         Text(vm.isChiakiConnected
-                             ? "Conectado a chiaki-ng (PID \(vm.chiakiPid)) — DualSense Virtual Activo"
-                             : "chiaki-ng no está abierto con el plugin UCR")
+                             ? "已连接 chiaki-ng（PID \(vm.chiakiPid)），虚拟 DualSense 已启用"
+                             : "chiaki-ng 尚未启用 UCR 插件")
                             .font(.system(size: 13, weight: .bold))
                     }
-                    Text("Atajo en juego: Pulsa F8 (u Option+M) para bloquear/liberar el Ratón • F6 alterna Modo Conducción GTA")
+                    Text("游戏快捷键：F8 或 Option + M 锁定／释放鼠标；F6 切换 GTA 驾驶模式")
                         .font(.system(size: 11))
                         .foregroundColor(.secondary)
                 }
@@ -926,30 +926,30 @@ struct ContentView: View {
                 Spacer()
 
                 Button(action: { vm.openDonation() }) {
-                    Label("Donar ☕", systemImage: "heart.fill")
+                    Label("捐赠 ☕", systemImage: "heart.fill")
                         .font(.system(size: 11.5, weight: .semibold))
                 }
                 .buttonStyle(.bordered)
                 .tint(.pink)
-                .help("Apoyar el proyecto con una donación por PayPal")
+                .help("通过 PayPal 捐赠支持原项目")
 
                 Button(action: { vm.isShowingAbout = true }) {
-                    Label("Acerca de", systemImage: "info.circle")
+                    Label("关于", systemImage: "info.circle")
                         .font(.system(size: 11.5, weight: .semibold))
                 }
                 .buttonStyle(.bordered)
-                .help("Información sobre Chiaki-UCR, versión y actualizaciones")
+                .help("查看 Chiaki-UCR 简介、版本和更新")
 
                 if !vm.isChiakiConnected {
                     Button(action: { vm.launchChiakiWithUCR() }) {
-                        Label("Abrir chiaki-ng con UCR", systemImage: "gamecontroller.fill")
+                        Label("打开 chiaki-ng（启用 UCR）", systemImage: "gamecontroller.fill")
                             .font(.system(size: 12, weight: .semibold))
                     }
                     .buttonStyle(.borderedProminent)
                     .tint(.blue)
                 } else {
                     Button(action: { vm.toggleCapture() }) {
-                        Text(vm.captureActive ? "🔓 Liberar Ratón (F8)" : "🎯 Capturar Ratón (F8)")
+                        Text(vm.captureActive ? "🔓 释放鼠标（F8）" : "🎯 锁定鼠标（F8）")
                             .font(.system(size: 12, weight: .semibold))
                     }
                     .buttonStyle(.borderedProminent)
@@ -962,27 +962,27 @@ struct ContentView: View {
 
             // Game Profiles Row
             HStack(spacing: 10) {
-                Text("Perfiles Rápidos:")
+                Text("快速预设：")
                     .font(.system(size: 12, weight: .semibold))
 
-                Button("🎯 Arc Raiders (Shooter Estándar)") {
+                Button("🎯 Arc Raiders（标准射击）") {
                     vm.applyPresetArcRaiders()
                 }
                 .buttonStyle(.bordered)
 
-                Button("🌴 GTA VI (Shift=Correr, Espacio=Saltar, E=Interactuar, Q=Cubrirse, Tab=Inventario)") {
+                Button("🌴 GTA VI（Shift 奔跑 / 空格 跳跃 / E 互动 / Q 掩护 / Tab 物品栏）") {
                     vm.applyPresetGTAOnFoot()
                 }
                 .buttonStyle(.bordered)
 
-                Button(vm.vehicleModeActive ? "🚗 Modo Vehículo GTA VI: ACTIVO (F6)" : "🚗 Activar Modo Vehículo (F6)") {
+                Button(vm.vehicleModeActive ? "🚗 GTA VI 驾驶模式：已开启（F6）" : "🚗 开启驾驶模式（F6）") {
                     vm.toggleVehicleMode()
                 }
                 .buttonStyle(.borderedProminent)
                 .tint(vm.vehicleModeActive ? .orange : .gray)
 
                 Spacer()
-                Text("Perfil: \(vm.activeProfile)")
+                Text("当前预设：\(vm.activeProfile)")
                     .font(.system(size: 11, weight: .medium))
                     .foregroundColor(.secondary)
             }
@@ -993,31 +993,31 @@ struct ContentView: View {
             HStack(alignment: .top, spacing: 18) {
                 // Left Column: Live DualSense Telemetry & Mouse Aiming Engine
                 VStack(alignment: .leading, spacing: 14) {
-                    Text("Telemetría DualSense Virtual (125 Hz)")
+                    Text("虚拟 DualSense 实时输入（125 Hz）")
                         .font(.system(size: 13, weight: .bold))
 
                     HStack(spacing: 16) {
-                        StickVisualizer(title: "Stick Izq (WASD)", x: vm.leftStickX, y: vm.leftStickY, deadzone: 0.0)
-                        StickVisualizer(title: "Stick Der (Ratón)", x: vm.rightStickX, y: vm.rightStickY, deadzone: vm.deadzone)
+                        StickVisualizer(title: "左摇杆（WASD）", x: vm.leftStickX, y: vm.leftStickY, deadzone: 0.0)
+                        StickVisualizer(title: "右摇杆（鼠标）", x: vm.rightStickX, y: vm.rightStickY, deadzone: vm.deadzone)
 
                         VStack(alignment: .leading, spacing: 8) {
-                            Text("Gatillos")
+                            Text("扳机")
                                 .font(.system(size: 12, weight: .semibold))
                                 .foregroundColor(.secondary)
                             VStack(alignment: .leading, spacing: 4) {
-                                Text("L2 (Click Der / Apuntar)")
+                                Text("L2（鼠标右键／瞄准）")
                                     .font(.system(size: 10))
                                 ProgressView(value: vm.l2Value)
                                     .frame(width: 110)
                             }
                             VStack(alignment: .leading, spacing: 4) {
-                                Text("R2 (Click Izq / Disparar)")
+                                Text("R2（鼠标左键／射击）")
                                     .font(.system(size: 10))
                                 ProgressView(value: vm.r2Value)
                                     .frame(width: 110)
                             }
                             Spacer()
-                            Text(vm.adsActive ? "🔍 ADS Activo" : "Mirilla libre")
+                            Text(vm.adsActive ? "🔍 瞄准状态（ADS）" : "未瞄准")
                                 .font(.system(size: 11, weight: .semibold))
                                 .foregroundColor(vm.adsActive ? .orange : .secondary)
                         }
@@ -1026,31 +1026,31 @@ struct ContentView: View {
 
                     Divider()
 
-                    Text("Motor Ratón → Stick Derecho (Anti-Deadzone PS5)")
+                    Text("鼠标 → 右摇杆（PS5 死区补偿）")
                         .font(.system(size: 13, weight: .bold))
 
                     VStack(spacing: 8) {
-                        SliderRow(label: "Sensibilidad X", value: $vm.sensX, range: 2.0...60.0, format: "%.1f")
-                        SliderRow(label: "Sensibilidad Y", value: $vm.sensY, range: 2.0...60.0, format: "%.1f")
-                        SliderRow(label: "Mult. Apuntado (ADS Click Der)", value: $vm.adsMultiplier, range: 0.20...1.20, format: "%.2fx")
-                        SliderRow(label: "Zona Muerta Juego (Deadzone)", value: $vm.deadzone, range: 0.00...0.35, format: "%.2f")
-                        SliderRow(label: "Compensación Anti-Deadzone", value: $vm.antiDeadzone, range: 0.00...1.00, format: "%.0f%%", mult: 100)
-                        SliderRow(label: "Curva Exponencial (1.0=Lineal)", value: $vm.exponent, range: 0.45...1.50, format: "%.2f")
-                        SliderRow(label: "Suavizado (Smoothing)", value: $vm.smoothing, range: 0.00...0.60, format: "%.2f")
+                        SliderRow(label: "横向灵敏度", value: $vm.sensX, range: 2.0...60.0, format: "%.1f")
+                        SliderRow(label: "纵向灵敏度", value: $vm.sensY, range: 2.0...60.0, format: "%.1f")
+                        SliderRow(label: "瞄准倍率（ADS／右键）", value: $vm.adsMultiplier, range: 0.20...1.20, format: "%.2fx")
+                        SliderRow(label: "游戏死区", value: $vm.deadzone, range: 0.00...0.35, format: "%.2f")
+                        SliderRow(label: "反死区补偿", value: $vm.antiDeadzone, range: 0.00...1.00, format: "%.0f%%", mult: 100)
+                        SliderRow(label: "指数曲线（1.0 为线性）", value: $vm.exponent, range: 0.45...1.50, format: "%.2f")
+                        SliderRow(label: "平滑", value: $vm.smoothing, range: 0.00...0.60, format: "%.2f")
 
                         HStack {
-                            Toggle("🎡 Asistente Rueda de Armas (mantener L1)", isOn: $vm.wheelAssist)
+                            Toggle("🎡 武器轮盘辅助（按住 L1）", isOn: $vm.wheelAssist)
                                 .font(.system(size: 12))
                             Spacer()
                         }
-                        SliderRow(label: "Sensibilidad Rueda (L1)", value: $vm.wheelSens, range: 0.20...2.00, format: "%.2f")
+                        SliderRow(label: "武器轮盘灵敏度（L1）", value: $vm.wheelSens, range: 0.20...2.00, format: "%.2f")
                             .disabled(!vm.wheelAssist)
 
                         HStack {
-                            Toggle("Invertir Eje Y", isOn: $vm.invertY)
+                            Toggle("反转纵轴", isOn: $vm.invertY)
                                 .font(.system(size: 12))
                             Spacer()
-                            Toggle("En modo Vehículo (F6): W=R2 (Acelerar) / S=L2 (Frenar)", isOn: $vm.gtaWSAsTriggers)
+                            Toggle("驾驶模式（F6）：W＝R2（加速），S＝L2（刹车）", isOn: $vm.gtaWSAsTriggers)
                                 .font(.system(size: 12))
                         }
                     }
@@ -1061,38 +1061,38 @@ struct ContentView: View {
 
                 // Right Column: Key Mapping Table
                 VStack(alignment: .leading, spacing: 10) {
-                    Text("Mapeo de Teclado y Ratón → DualSense")
+                    Text("键盘和鼠标 → DualSense 按键映射")
                         .font(.system(size: 13, weight: .bold))
 
                     ScrollView {
                         VStack(spacing: 7) {
-                            KeyBindingRow(label: "🎯 L2 Apuntar / Interactuar (Click Der + Tecla)", keySelection: $vm.btnL2Key, active: vm.l2Value > 0.5)
-                            KeyBindingRow(label: "🔥 R2 Disparar / Agarrar (Click Izq + Tecla)", keySelection: $vm.btnR2Key, active: vm.r2Value > 0.5)
-                            KeyBindingRow(label: "✖️ Cruz (Saltar / Freno Mano / Esquivar)", keySelection: $vm.btnCrossKey, active: vm.activeButtons[Int(UCR_BTN_CROSS.rawValue)])
-                            KeyBindingRow(label: "⭕ Círculo (Agacharse / Faros / Virar Der)", keySelection: $vm.btnCircleKey, active: vm.activeButtons[Int(UCR_BTN_CIRCLE.rawValue)])
-                            KeyBindingRow(label: "🟥 Cuadrado (Cuerpo a cuerpo / Recargar)", keySelection: $vm.btnSquareKey, active: vm.activeButtons[Int(UCR_BTN_SQUARE.rawValue)])
-                            KeyBindingRow(label: "🟥 Cuadrado (Tecla Alternativa)", keySelection: $vm.btnSquareAltKey, active: vm.activeButtons[Int(UCR_BTN_SQUARE.rawValue)])
-                            KeyBindingRow(label: "🔺 Triángulo (Interactuar / Arma / Vehículo)", keySelection: $vm.btnTriangleKey, active: vm.activeButtons[Int(UCR_BTN_TRIANGLE.rawValue)])
-                            KeyBindingRow(label: "L1 (Enfundar / Inventario GTA VI)", keySelection: $vm.btnL1Key, active: vm.activeButtons[Int(UCR_BTN_L1.rawValue)])
-                            KeyBindingRow(label: "R1 (Cubrirse / Lanzamiento / Disparar Auto)", keySelection: $vm.btnR1Key, active: vm.activeButtons[Int(UCR_BTN_R1.rawValue)])
-                            KeyBindingRow(label: "L3 (Correr / Claxon-Nitro / Tren Aterrizaje)", keySelection: $vm.btnL3Key, active: vm.activeButtons[Int(UCR_BTN_L3.rawValue)])
-                            KeyBindingRow(label: "R3 (Mirar atrás / Trayectoria lanzamiento)", keySelection: $vm.btnR3Key, active: vm.activeButtons[Int(UCR_BTN_R3.rawValue)])
-                            KeyBindingRow(label: "Touchpad Click (Mapa)", keySelection: $vm.btnTouchpadKey, active: vm.activeButtons[Int(UCR_BTN_TOUCHPAD.rawValue)])
-                            KeyBindingRow(label: "Options (Pausa)", keySelection: $vm.btnOptionsKey, active: vm.activeButtons[Int(UCR_BTN_OPTIONS.rawValue)])
-                            KeyBindingRow(label: "Botón PS (Home)", keySelection: $vm.btnPSKey, active: vm.activeButtons[Int(UCR_BTN_PS.rawValue)])
+                            KeyBindingRow(label: "🎯 L2 瞄准／互动（右键或绑定键）", keySelection: $vm.btnL2Key, active: vm.l2Value > 0.5)
+                            KeyBindingRow(label: "🔥 R2 射击／抓取（左键或绑定键）", keySelection: $vm.btnR2Key, active: vm.r2Value > 0.5)
+                            KeyBindingRow(label: "✖️ 叉键（跳跃／手刹／闪避）", keySelection: $vm.btnCrossKey, active: vm.activeButtons[Int(UCR_BTN_CROSS.rawValue)])
+                            KeyBindingRow(label: "⭕ 圆圈键（蹲下／车灯／右转）", keySelection: $vm.btnCircleKey, active: vm.activeButtons[Int(UCR_BTN_CIRCLE.rawValue)])
+                            KeyBindingRow(label: "🟥 方块键（近战／换弹）", keySelection: $vm.btnSquareKey, active: vm.activeButtons[Int(UCR_BTN_SQUARE.rawValue)])
+                            KeyBindingRow(label: "🟥 方块键（备用按键）", keySelection: $vm.btnSquareAltKey, active: vm.activeButtons[Int(UCR_BTN_SQUARE.rawValue)])
+                            KeyBindingRow(label: "🔺 三角键（互动／武器／载具）", keySelection: $vm.btnTriangleKey, active: vm.activeButtons[Int(UCR_BTN_TRIANGLE.rawValue)])
+                            KeyBindingRow(label: "L1（收起武器／GTA VI 物品栏）", keySelection: $vm.btnL1Key, active: vm.activeButtons[Int(UCR_BTN_L1.rawValue)])
+                            KeyBindingRow(label: "R1（找掩护／投掷／车内射击）", keySelection: $vm.btnR1Key, active: vm.activeButtons[Int(UCR_BTN_R1.rawValue)])
+                            KeyBindingRow(label: "L3（奔跑／喇叭或氮气／起落架）", keySelection: $vm.btnL3Key, active: vm.activeButtons[Int(UCR_BTN_L3.rawValue)])
+                            KeyBindingRow(label: "R3（回头看／查看投掷轨迹）", keySelection: $vm.btnR3Key, active: vm.activeButtons[Int(UCR_BTN_R3.rawValue)])
+                            KeyBindingRow(label: "按下触摸板（地图）", keySelection: $vm.btnTouchpadKey, active: vm.activeButtons[Int(UCR_BTN_TOUCHPAD.rawValue)])
+                            KeyBindingRow(label: "Options（暂停）", keySelection: $vm.btnOptionsKey, active: vm.activeButtons[Int(UCR_BTN_OPTIONS.rawValue)])
+                            KeyBindingRow(label: "PS 键（主页）", keySelection: $vm.btnPSKey, active: vm.activeButtons[Int(UCR_BTN_PS.rawValue)])
                         }
                         .padding(.trailing, 6)
                     }
 
                     Divider()
                     VStack(alignment: .leading, spacing: 3) {
-                        Text("Atajos Fijos Incluidos:")
+                        Text("固定快捷键：")
                             .font(.system(size: 11, weight: .bold))
-                        Text("• WASD = Stick Izquierdo (Ctrl Izq = Caminar lento)")
+                        Text("• WASD＝左摇杆（左 Ctrl＝慢走）")
                             .font(.system(size: 11)).foregroundColor(.secondary)
-                        Text("• Click Izq = R2  |  Click Der = L2  |  Click Central = R3")
+                        Text("• 左键＝R2，右键＝L2，中键＝R3")
                             .font(.system(size: 11)).foregroundColor(.secondary)
-                        Text("• Rueda Arriba = Triángulo  |  1, 2, 3, 4 y Flechas = D-Pad")
+                        Text("• 滚轮向上＝三角键；1、2、3、4 和方向键＝十字键")
                             .font(.system(size: 11)).foregroundColor(.secondary)
                     }
                 }
@@ -1177,7 +1177,7 @@ class AppDelegate: NSObject, NSApplicationDelegate {
             defer: false
         )
         window.center()
-        window.title = "Chiaki-UCR para macOS — DualSense Virtual (Ratón y Teclado)"
+        window.title = "Chiaki-UCR for macOS：键鼠映射与虚拟 DualSense"
         window.contentView = NSHostingView(rootView: contentView)
         window.makeKeyAndOrderFront(nil)
         NSApp.activate(ignoringOtherApps: true)
@@ -1192,58 +1192,58 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         let appMenu = NSMenu(title: "Chiaki-UCR")
         appMenuItem.submenu = appMenu
 
-        let aboutItem = NSMenuItem(title: "Acerca de Chiaki-UCR", action: #selector(openAbout), keyEquivalent: "")
+        let aboutItem = NSMenuItem(title: "关于 Chiaki-UCR", action: #selector(openAbout), keyEquivalent: "")
         aboutItem.target = self
         appMenu.addItem(aboutItem)
 
-        let updatesItem = NSMenuItem(title: "Buscar actualizaciones...", action: #selector(checkUpdatesMenu), keyEquivalent: "u")
+        let updatesItem = NSMenuItem(title: "检查更新…", action: #selector(checkUpdatesMenu), keyEquivalent: "u")
         updatesItem.target = self
         appMenu.addItem(updatesItem)
 
         appMenu.addItem(NSMenuItem.separator())
 
-        let donateItem = NSMenuItem(title: "Donar con PayPal ☕", action: #selector(openDonateMenu), keyEquivalent: "")
+        let donateItem = NSMenuItem(title: "通过 PayPal 捐赠 ☕", action: #selector(openDonateMenu), keyEquivalent: "")
         donateItem.target = self
         appMenu.addItem(donateItem)
 
         appMenu.addItem(NSMenuItem.separator())
 
-        let hideItem = NSMenuItem(title: "Ocultar Chiaki-UCR", action: #selector(NSApplication.hide(_:)), keyEquivalent: "h")
+        let hideItem = NSMenuItem(title: "隐藏 Chiaki-UCR", action: #selector(NSApplication.hide(_:)), keyEquivalent: "h")
         appMenu.addItem(hideItem)
 
-        let hideOthersItem = NSMenuItem(title: "Ocultar otros", action: #selector(NSApplication.hideOtherApplications(_:)), keyEquivalent: "h")
+        let hideOthersItem = NSMenuItem(title: "隐藏其他应用", action: #selector(NSApplication.hideOtherApplications(_:)), keyEquivalent: "h")
         hideOthersItem.keyEquivalentModifierMask = [.command, .option]
         appMenu.addItem(hideOthersItem)
 
-        let unhideAllItem = NSMenuItem(title: "Mostrar todo", action: #selector(NSApplication.unhideAllApplications(_:)), keyEquivalent: "")
+        let unhideAllItem = NSMenuItem(title: "显示全部", action: #selector(NSApplication.unhideAllApplications(_:)), keyEquivalent: "")
         appMenu.addItem(unhideAllItem)
 
         appMenu.addItem(NSMenuItem.separator())
 
-        let quitItem = NSMenuItem(title: "Salir de Chiaki-UCR", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
+        let quitItem = NSMenuItem(title: "退出 Chiaki-UCR", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
         appMenu.addItem(quitItem)
 
         // Edit Menu (ensures standard text shortcuts like Copy/Paste work)
         let editMenuItem = NSMenuItem()
         mainMenu.addItem(editMenuItem)
-        let editMenu = NSMenu(title: "Edición")
+        let editMenu = NSMenu(title: "编辑")
         editMenuItem.submenu = editMenu
-        editMenu.addItem(withTitle: "Cortar", action: #selector(NSText.cut(_:)), keyEquivalent: "x")
-        editMenu.addItem(withTitle: "Copiar", action: #selector(NSText.copy(_:)), keyEquivalent: "c")
-        editMenu.addItem(withTitle: "Pegar", action: #selector(NSText.paste(_:)), keyEquivalent: "v")
-        editMenu.addItem(withTitle: "Seleccionar todo", action: #selector(NSText.selectAll(_:)), keyEquivalent: "a")
+        editMenu.addItem(withTitle: "剪切", action: #selector(NSText.cut(_:)), keyEquivalent: "x")
+        editMenu.addItem(withTitle: "复制", action: #selector(NSText.copy(_:)), keyEquivalent: "c")
+        editMenu.addItem(withTitle: "粘贴", action: #selector(NSText.paste(_:)), keyEquivalent: "v")
+        editMenu.addItem(withTitle: "全选", action: #selector(NSText.selectAll(_:)), keyEquivalent: "a")
 
         // Help Menu
         let helpMenuItem = NSMenuItem()
         mainMenu.addItem(helpMenuItem)
-        let helpMenu = NSMenu(title: "Ayuda")
+        let helpMenu = NSMenu(title: "帮助")
         helpMenuItem.submenu = helpMenu
 
-        let repoItem = NSMenuItem(title: "Repositorio en GitHub...", action: #selector(openGitHubMenu), keyEquivalent: "")
+        let repoItem = NSMenuItem(title: "打开 GitHub 仓库…", action: #selector(openGitHubMenu), keyEquivalent: "")
         repoItem.target = self
         helpMenu.addItem(repoItem)
 
-        let emailItem = NSMenuItem(title: "Contacto (hola@chrystian.dev)...", action: #selector(openEmailMenu), keyEquivalent: "")
+        let emailItem = NSMenuItem(title: "联系原作者（hola@chrystian.dev）…", action: #selector(openEmailMenu), keyEquivalent: "")
         emailItem.target = self
         helpMenu.addItem(emailItem)
 

@@ -2,6 +2,8 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
+    <key>CFBundleDevelopmentRegion</key>
+    <string>zh-Hans</string>
     <key>CFBundleExecutable</key>
     <string>Chiaki-UCR</string>
     <key>CFBundleIdentifier</key>
@@ -23,6 +25,6 @@
     <key>NSHighResolutionCapable</key>
     <true/>
     <key>NSLocalNetworkUsageDescription</key>
-    <string>Chiaki-UCR necesita acceso a la red local para conectar Chiaki-ng con tu consola PS5.</string>
+    <string>Chiaki-UCR 需要访问本地网络，以便通过 chiaki-ng 连接你的 PlayStation 主机。</string>
 </dict>
 </plist>
